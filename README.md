@@ -77,6 +77,11 @@ python main.py
 python -m http.server 8000 --directory web
 ```
 
+### 3c. GitHub Pages
+Pages serves the **`gh-pages`** branch, not `main`, so the page lives there as `index.html` with no other files beside it. `.github/workflows/pages.yml` republishes `web/` to `gh-pages` on every push to `main` that touches `web/`, so the live site never falls behind.
+- Live URL: `https://pavnxet.github.io/ClearLink-PDF/`
+- To publish by hand: copy `web/index.html` to the root of `gh-pages` and push.
+
 ### 4. Running the Telegram Bot
 1. Replace `YOUR_BOT_TOKEN_HERE` in `telegram_bot.py` or set it in your environment:
    ```powershell
