@@ -6,11 +6,13 @@ ClearLink-PDF is a premium, high-performance utility designed for advanced PDF m
 
 ## ✨ Key Features
 
-### 💎 Premium GUI
-- **Glassmorphic Design**: A sleek, dark-mode aesthetic with translucent elements.
-- **Interactive Drag-and-Drop**: Drag PDFs in for processing and drag results out directly.
-- **Batch Processing**: Handle multiple files simultaneously with real-time progress.
-- **Instant Preview**: Open cleaned PDFs directly from the app after processing.
+### 💎 Web App (`web/index.html`)
+A single self-contained page built on the Hallmark *Cobalt* design system: cool paper, hairline rules, keycap controls and one cobalt signal.
+- **Runs in the tab**: pdf-lib parses, strips and saves the PDF locally. Nothing is uploaded.
+- **Interactive Drag-and-Drop**: Drop PDFs, watch each one's output name before you run it.
+- **Batch Processing**: Queue as many files as you like, with per-file status and one Download all.
+- **Honest reporting**: each finished file lists how many links were removed and how many pages it has.
+- **Desktop GUI (`gui.py`)**: PySide6 app with drag-in/drag-out and a `processed_pdfs/` output folder.
 
 ### 🤖 Telegram Bot Interface
 A fully integrated Telegram Bot (`telegram_bot.py`) that brings all PDF features to your chat:
@@ -36,6 +38,22 @@ Our engine performs 12+ advanced operations with 100% reliability:
 
 ---
 
+## 🏷️ Output file naming
+
+The cleaned file keeps the original name and adds a suffix at the **end**, so it sorts right next to its source and no longer looks like a different document:
+
+| Input | Output | Why |
+|---|---|---|
+| `report.pdf` | `report-clean.pdf` | suffix, never a prefix |
+| `thesis.v2.PDF` | `thesis.v2-clean.pdf` | only the final extension is replaced |
+| `notes_clean.pdf` | `notes-clean.pdf` | an existing marker is never doubled |
+| `my report (clean).pdf` | `my report-clean.pdf` | one canonical form |
+| `report.pdf` twice in a batch | `report-clean.pdf`, `report-clean-2.pdf` | collisions get a number, nothing is overwritten |
+
+The same rule runs in the web app (`cleanName()` in `web/index.html`), the desktop GUI and the Telegram bot (`build_output_name()` in `pdf_processor.py`). Bot replies name the file after what happened to it: `-clean`, `-compressed`, `-rotated`, `-encrypted`, `-decrypted`, `-watermarked`, and `-merged-3up` for a merge.
+
+---
+
 ## 🛠️ Installation & Setup
 
 ### 1. Requirements
@@ -51,6 +69,12 @@ pip install PySide6 pymupdf pyTelegramBotAPI
 ### 3. Running the GUI
 ```powershell
 python main.py
+```
+
+### 3b. Running the web app
+`web/index.html` is a static page: open it in a browser, or serve the `web/` folder with any static host (Vercel serves it as-is).
+```powershell
+python -m http.server 8000 --directory web
 ```
 
 ### 4. Running the Telegram Bot

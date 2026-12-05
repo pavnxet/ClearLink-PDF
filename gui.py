@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
 from PySide6.QtCore import Qt, QMimeData, QSize, Signal, QPropertyAnimation, QEasingCurve, QUrl
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QIcon, QPixmap, QColor, QDrag, QDesktopServices
 import fitz  # PyMuPDF
-from pdf_processor import remove_hyperlinks
+from pdf_processor import remove_hyperlinks, build_output_name
 
 class Style:
     MAIN_BG = "#0f172a"
@@ -341,7 +341,8 @@ class MainWindow(QMainWindow):
             if not os.path.exists(out_dir):
                 os.makedirs(out_dir)
             
-            out_path = os.path.join(out_dir, "clean_" + os.path.basename(path))
+            out_name = build_output_name(path, taken=set(os.listdir(out_dir)))
+            out_path = os.path.join(out_dir, out_name)
             success, msg = remove_hyperlinks(path, out_path, remove_all, scrub, compress, rm_bookmarks)
             
             if success:

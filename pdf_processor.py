@@ -1,5 +1,45 @@
 import fitz  # PyMuPDF
 import os
+import re
+
+# ---------------------------------------------------------------------------
+# Output naming
+# ---------------------------------------------------------------------------
+# One rule for every interface (web, desktop, bot): the marker goes at the END
+# of the original stem, so a cleaned file sorts next to its source.
+#   report.pdf        -> report-clean.pdf
+#   thesis.v2.PDF     -> thesis.v2-clean.pdf
+#   notes_clean.pdf   -> notes-clean.pdf     (never doubled)
+#   report.pdf again  -> report-clean-2.pdf  (never overwritten)
+
+CLEAN_SUFFIX = "-clean"
+
+_TRAILING_CLEAN_RE = re.compile(r"(?:[\s_-]+\(?clean\)?|\(clean\))$", re.IGNORECASE)
+_UNSAFE_RE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
+
+
+def output_stem(name):
+    """Stem of a filename with any existing 'clean' marker and extension removed."""
+    stem = os.path.splitext(os.path.basename(str(name)))[0]
+    stem = _TRAILING_CLEAN_RE.sub("", stem)
+    stem = _UNSAFE_RE.sub("-", stem).strip(" ._-")
+    return stem or "document"
+
+
+def build_output_name(source_name, suffix=CLEAN_SUFFIX, extension=".pdf", taken=None):
+    """Build a predictable output filename, avoiding collisions.
+
+    ``taken`` is an iterable of names already used (case-insensitive). When a
+    candidate is taken, ``-2``, ``-3`` ... is appended before the extension.
+    """
+    stem = output_stem(source_name)
+    taken_lower = {str(t).lower() for t in taken} if taken else set()
+    candidate = f"{stem}{suffix}{extension}"
+    counter = 2
+    while candidate.lower() in taken_lower:
+        candidate = f"{stem}{suffix}-{counter}{extension}"
+        counter += 1
+    return candidate
 
 def remove_hyperlinks(input_path, output_path, remove_all_annots=False, scrub_metadata=True, compress=True, remove_bookmarks=False):
     """
@@ -120,11 +160,11 @@ def split_pdf(input_path, output_dir):
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
         doc = fitz.open(input_path)
-        base = os.path.basename(input_path).replace('.pdf', '')
+        base = output_stem(input_path)
         for i in range(len(doc)):
             new_doc = fitz.open()
             new_doc.insert_pdf(doc, from_page=i, to_page=i)
-            new_doc.save(os.path.join(output_dir, f"{base}_page_{i+1}.pdf"))
+            new_doc.save(os.path.join(output_dir, f"{base}-page-{i+1}.pdf"))
             new_doc.close()
         doc.close()
         return True, f"Split into {len(doc)} pages"
@@ -182,11 +222,11 @@ def pdf_to_images(input_path, output_dir):
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
         doc = fitz.open(input_path)
-        base = os.path.basename(input_path).replace('.pdf', '')
+        base = output_stem(input_path)
         for i in range(len(doc)):
             page = doc[i]
             pix = page.get_pixmap(dpi=150)
-            pix.save(os.path.join(output_dir, f"{base}_page_{i+1}.png"))
+            pix.save(os.path.join(output_dir, f"{base}-page-{i+1}.png"))
         doc.close()
         return True, f"Converted {len(doc)} pages to images"
     except Exception as e:

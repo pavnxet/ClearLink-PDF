@@ -4,7 +4,7 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 from pdf_processor import (
     remove_hyperlinks, compress_pdf, extract_text, extract_images,
     merge_pdfs, split_pdf, rotate_pdf, encrypt_pdf, decrypt_pdf, 
-    add_watermark, pdf_to_images
+    add_watermark, pdf_to_images, build_output_name, CLEAN_SUFFIX, output_stem
 )
 
 # === CONFIGURATION ===
@@ -30,8 +30,26 @@ else:
     TEMP_DIR = 'bot_temp'
 os.makedirs(TEMP_DIR, exist_ok=True)
 
+# Suffix per action, so a returned file always says what was done to it.
+ACTION_SUFFIX = {
+    "remove_links": "-clean",
+    "compress": "-compressed",
+    "rotate": "-rotated",
+    "encrypt": "-encrypted",
+    "decrypt": "-decrypted",
+    "watermark": "-watermarked",
+}
+
 # State variable for merging
 user_merge_sessions = {}
+
+
+def output_path_for(original_name, msg_id, suffix=CLEAN_SUFFIX):
+    """Path whose basename becomes the filename Telegram shows the user."""
+    work_dir = os.path.join(TEMP_DIR, f"out_{msg_id}")
+    os.makedirs(work_dir, exist_ok=True)
+    name = build_output_name(original_name, suffix=suffix)
+    return os.path.join(work_dir, name)
 
 @bot.message_handler(commands=['start', 'help'])
 def send_welcome(message):
@@ -66,7 +84,10 @@ def done_merge(message):
         return
         
     msg = bot.reply_to(message, "Merging PDFs... Please wait.")
-    output_path = os.path.join(TEMP_DIR, f"merged_{chat_id}.pdf")
+    first_name = os.path.basename(user_merge_sessions[chat_id][0])
+    output_path = os.path.join(
+        TEMP_DIR, build_output_name(first_name, suffix=f"-merged-{len(user_merge_sessions[chat_id])}up")
+    )
     
     success, res = merge_pdfs(user_merge_sessions[chat_id], output_path)
     if success:
@@ -138,7 +159,9 @@ def callback_query(call):
     if not input_path:
         return
         
-    output_path = os.path.join(TEMP_DIR, f"out_{msg_id}.pdf")
+    original_name = original_msg.document.file_name or f"document_{msg_id}.pdf"
+    action_key = action.replace("_prompt", "")
+    output_path = output_path_for(original_name, msg_id, ACTION_SUFFIX.get(action_key, CLEAN_SUFFIX))
     output_dir = os.path.join(TEMP_DIR, f"out_dir_{msg_id}")
     
     bot.edit_message_text(f"Action '{action}' started. Please wait...", chat_id=chat_id, message_id=call.message.message_id)
