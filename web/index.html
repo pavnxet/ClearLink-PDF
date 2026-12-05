@@ -7,6 +7,15 @@
 <meta name="description" content="ClearLink removes clickable links, annotations, bookmarks and document metadata from your PDFs in the browser. Files never leave the device.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@500;600&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var stored = null;
+    try { stored = localStorage.getItem('clearlink-theme'); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme =
+      (stored === 'light' || stored === 'dark') ? stored : (prefersDark ? 'dark' : 'light');
+  })();
+</script>
 <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <style>
 /* Hallmark · genre: modern-minimal · theme: Cobalt · scope: app · job: try */
@@ -42,8 +51,11 @@
 }
 
 /* ---------- dark ground (Cobalt graphite) ---------- */
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Applied by the header toggle (data-theme="dark"). The head script sets the
+   attribute from the stored choice, or from the system preference, before paint. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
     --color-paper: oklch(17.5% 0.012 258); --color-paper-2: oklch(21% 0.014 258); --color-paper-3: oklch(25% 0.016 258);
     --color-ink: oklch(94% 0.008 250); --color-ink-2: oklch(82% 0.012 252); --color-muted: oklch(66% 0.018 256);
     --color-rule: oklch(30% 0.014 258); --color-rule-2: oklch(39% 0.016 258);
@@ -57,10 +69,8 @@
     --shadow-key: 0 3px 0 0 var(--color-key-edge), 0 6px 8px -4px oklch(0% 0 0 / 0.55), inset 0 1px 0 oklch(100% 0 0 / 0.06);
     --shadow-key-accent: 0 3px 0 0 var(--color-accent-edge), 0 6px 8px -4px oklch(0% 0 0 / 0.6), inset 0 1px 0 oklch(100% 0 0 / 0.14);
     --shadow-key-press: inset 0 1px 2px oklch(0% 0 0 / 0.5);
-  }
-  .opt--locked { background: var(--color-paper-3); }
-  .field-note { background: none; }
 }
+:root[data-theme="dark"] .opt--locked { background: var(--color-paper-3); }
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -92,6 +102,14 @@ button, input, select { font: inherit; }
 .brand { display: flex; align-items: center; gap: var(--space-xs); font: 600 var(--text-lg)/1 var(--font-display); letter-spacing: var(--tracking-display); color: var(--color-ink); text-decoration: none; }
 .brand__mark { width: 22px; height: 22px; flex: none; color: var(--color-accent); }
 .brand__chip { font: 500 0.6875rem/1 var(--font-outlier); letter-spacing: 0.08em; color: var(--color-accent); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 4px; padding: 5px 6px; }
+.top__tools { display: flex; align-items: center; gap: var(--space-md); }
+.theme { width: 34px; height: 34px; display: grid; place-items: center; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-input); background: var(--color-key-face); color: var(--color-ink-2); cursor: pointer; box-shadow: var(--shadow-key); transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.theme:hover { color: var(--color-accent); transform: translateY(-1px); }
+.theme:active { transform: translateY(2px); box-shadow: var(--shadow-key-press); }
+.theme svg { width: 16px; height: 16px; }
+.theme__sun { display: none; }
+:root[data-theme="dark"] .theme__sun { display: block; }
+:root[data-theme="dark"] .theme__moon { display: none; }
 .top__note { display: flex; align-items: center; gap: var(--space-xs); font: 500 var(--text-sm)/1.2 var(--font-display); color: var(--color-muted); text-align: right; }
 .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); flex: none; }
 
@@ -215,7 +233,13 @@ button, input, select { font: inherit; }
       ClearLink
       <span class="brand__chip">PDF</span>
     </a>
-    <p class="top__note"><span class="pip" aria-hidden="true"></span>Runs in this tab. Nothing is uploaded.</p>
+    <div class="top__tools">
+      <p class="top__note"><span class="pip" aria-hidden="true"></span>Runs in this tab. Nothing is uploaded.</p>
+      <button class="theme" id="theme-toggle" type="button" aria-label="Switch to dark theme" title="Switch theme">
+        <svg class="theme__moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <svg class="theme__sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M4.4 12H2.2M21.8 12h-2.2M6.2 6.2 4.6 4.6M19.4 19.4l-1.6-1.6M17.8 6.2l1.6-1.6M4.6 19.4l1.6-1.6"/></svg>
+      </button>
+    </div>
   </header>
 
   <main>
@@ -702,6 +726,26 @@ button, input, select { font: inherit; }
   });
   if (document.readyState === 'complete') drawField();
   else window.addEventListener('load', drawField);
+
+  var themeBtn = document.getElementById('theme-toggle');
+  function themeNow() {
+    return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  }
+  function labelFor(theme) {
+    return theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  }
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('clearlink-theme', theme); } catch (e) {}
+    if (themeBtn) themeBtn.setAttribute('aria-label', labelFor(theme));
+    drawField();
+  }
+  if (themeBtn) {
+    themeBtn.setAttribute('aria-label', labelFor(themeNow()));
+    themeBtn.addEventListener('click', function () {
+      applyTheme(themeNow() === 'dark' ? 'light' : 'dark');
+    });
+  }
 
   render();
 })();
